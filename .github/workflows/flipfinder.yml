@@ -1,0 +1,31 @@
+name: Flipfinder deal alerts
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'   # every 30 minutes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore seen-deals state
+        uses: actions/cache@v4
+        with:
+          path: flipfinder_seen.json
+          key: flip-seen-${{ github.run_id }}
+          restore-keys: flip-seen-
+      - name: Scan and alert
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          FLIP_WEBHOOK: ${{ secrets.FLIP_WEBHOOK }}
+          FLIP_NTFY: ${{ secrets.FLIP_NTFY }}
+        run: python3 -m flipfinder -w flipfinder/watchlist.json
