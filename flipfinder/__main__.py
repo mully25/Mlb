@@ -87,12 +87,13 @@ def main(argv=None):
     hist = History(a.history) if a.history else None
 
     def scan():
-        rows = []
+        rows, errors = [], []
         for w in watches:
             try:
                 deals = run_watch(w, ebay, files, defaults, hist)
             except Exception as e:  # keep scanning other watches
                 print(f"[{w['query']}] failed: {e}", file=sys.stderr)
+                errors.append((w["query"], str(e)))
                 continue
             print_deals(w["query"], deals, a.top)
             rows.extend((w["query"], d) for d in deals)
@@ -116,7 +117,7 @@ def main(argv=None):
                     wr.writerow([q, d.profit, round(d.roi, 3), l.total, d.max_buy, d.resale_price, d.sell_on,
                                  d.comps, d.confidence, l.source, l.title, l.url, " | ".join(d.notes)])
         if a.html:
-            write_html(a.html, rows)
+            write_html(a.html, rows, errors, [w["query"] for w in watches])
         return rows
 
     scan()

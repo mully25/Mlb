@@ -129,8 +129,11 @@ def score(
         notes.append("very deep discount: verify it isn't a scam or mismatch")
     if listing.seller_pct is not None and listing.seller_pct < 97:
         notes.append(f"seller feedback only {listing.seller_pct:.0f}%")
-    return Deal(listing, resale, n_comps, fees, ship_out, profit, roi, discount, conf,
-                max_buy=mb, offer=offer, sell_on=sell_on, notes=notes)
+    d = Deal(listing, resale, n_comps, fees, ship_out, profit, roi, discount, conf,
+             max_buy=mb, offer=offer, sell_on=sell_on, notes=notes)
+    if offer is not None:
+        d.offer_profit = round(resale - fees - ship_out - (offer + listing.shipping + other_costs), 2)
+    return d
 
 
 def find_deals(

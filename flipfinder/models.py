@@ -35,6 +35,7 @@ class Deal:
     confidence: str
     max_buy: float = 0.0          # most you can pay (incl. shipping) and still hit your targets
     offer: Optional[float] = None  # suggested offer when Best Offer is enabled
+    offer_profit: Optional[float] = None  # profit if that offer is accepted
     sell_on: str = "ebay"
     trend: Optional[float] = None  # resale estimate vs. your own 30-day history (-0.2 = 20% lower)
     notes: list = field(default_factory=list)
