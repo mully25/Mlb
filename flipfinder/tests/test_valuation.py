@@ -36,3 +36,13 @@ class T(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AlertTests(unittest.TestCase):
+    def test_dedupe(self):
+        from flipfinder import alerts
+        pool = [L("Switch", 300)] * 10 + [L("Switch cheap", 180)]
+        deals = find_deals(pool, pool)
+        seen = set()
+        self.assertEqual(len(alerts.fresh(deals, seen)), 1)
+        self.assertEqual(len(alerts.fresh(deals, seen)), 0)

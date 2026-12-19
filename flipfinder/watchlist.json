@@ -1,0 +1,7 @@
+{
+  "watches": [
+    {"query": "nintendo switch oled console", "min_profit": 30, "exclude": ["joy-con only", "dock only"]},
+    {"query": "sony wh-1000xm5", "min_profit": 40, "ship_out": 8},
+    {"query": "levi 501 vintage", "min_profit": 15, "ship_out": 7}
+  ]
+}

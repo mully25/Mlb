@@ -1,10 +1,13 @@
 import argparse
 import csv
+import os
 import json
 import sys
+import time
 
 from .sources.ebay import EbaySource
 from .sources.files import FileSource
+from . import alerts
 from .valuation import find_deals
 
 
@@ -55,6 +58,11 @@ def main(argv=None):
     p.add_argument("--min-roi", type=float, default=0.25)
     p.add_argument("--top", type=int, default=10)
     p.add_argument("--csv", help="write all deals to this CSV")
+    p.add_argument("--notify-webhook", default=os.environ.get("FLIP_WEBHOOK"), help="Discord/Slack webhook URL")
+    p.add_argument("--notify-ntfy", default=os.environ.get("FLIP_NTFY"), help="ntfy.sh topic (phone push)")
+    p.add_argument("--notify-email", default=os.environ.get("FLIP_EMAIL"), help="needs SMTP_HOST/SMTP_USER/SMTP_PASS")
+    p.add_argument("--state", default="flipfinder_seen.json", help="remembers announced deals")
+    p.add_argument("--loop", type=float, metavar="MIN", help="rescan every MIN minutes instead of once")
     a = p.parse_args(argv)
 
     watches = load_watchlist(a.watchlist) if a.watchlist else [{"query": q} for q in (a.query or [])]
@@ -64,15 +72,32 @@ def main(argv=None):
     ebay = None if a.no_ebay else EbaySource()
     files = [FileSource(f) for f in a.file]
 
-    rows = []
-    for w in watches:
-        try:
-            deals = run_watch(w, ebay, files, defaults)
-        except Exception as e:  # keep scanning other watches
-            print(f"[{w['query']}] failed: {e}", file=sys.stderr)
-            continue
-        print_deals(w["query"], deals, a.top)
-        rows += [(w["query"], d) for d in deals]
+    def scan():
+        rows = []
+        for w in watches:
+            try:
+                deals = run_watch(w, ebay, files, defaults)
+            except Exception as e:  # keep scanning other watches
+                print(f"[{w['query']}] failed: {e}", file=sys.stderr)
+                continue
+            print_deals(w["query"], deals, a.top)
+            rows += [(w["query"], d) for d in deals]
+        if a.notify_webhook or a.notify_ntfy or a.notify_email:
+            seen = alerts.load_seen(a.state)
+            new_ids = {id(d) for d in alerts.fresh([d for _, d in rows], seen)}
+            new = [(q, d) for q, d in rows if id(d) in new_ids]
+            try:
+                alerts.send(new, a.notify_webhook, a.notify_ntfy, a.notify_email)
+                alerts.save_seen(a.state, seen)  # only after a successful send
+                print(f"\n{len(new)} new deal(s) alerted")
+            except Exception as e:
+                print(f"alert failed (will retry next scan): {e}", file=sys.stderr)
+        return rows
+
+    rows = scan()
+    while a.loop:
+        time.sleep(a.loop * 60)
+        rows = scan()
 
     if a.csv:
         with open(a.csv, "w", newline="") as f:
