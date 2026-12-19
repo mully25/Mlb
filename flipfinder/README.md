@@ -1,5 +1,7 @@
 # flipfinder
 
+**Live deals page: https://mully25.github.io/Mlb/deals/** (updated by the scheduled workflow; works on your phone).
+
 Finds listings priced well below what comparable items sell for, then shows the profit after fees and shipping.
 
 ## Run
@@ -39,3 +41,6 @@ New deals (never announced before) can be pushed to Discord/Slack (`--notify-web
 
 - **Local/server:** `python3 -m flipfinder -w flipfinder/watchlist.json --notify-ntfy my-topic --loop 30`
 - **GitHub Actions (no server):** `.github/workflows/flipfinder.yml` scans every 30 min. Add repo secrets `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, and `FLIP_WEBHOOK` or `FLIP_NTFY`. GitHub only runs scheduled workflows from the default branch, so merge this branch first. Edit `flipfinder/watchlist.json` to choose what to watch.
+
+## Deals web page
+The scheduled workflow writes `docs/deals/index.html`, which GitHub Pages serves at https://mully25.github.io/Mlb/deals/. It's committed only when the deals change (or every 6 hours, so "Updated" stays current). It shows each deal's profit, buy / max-buy / resell prices, warnings and a link to the listing, plus a banner if a search failed (e.g. missing eBay keys). Filter by search and sort by profit, ROI or discount. The repo is public, so anyone with the link can see the page (search engines are asked not to index it). Locally: `python3 -m flipfinder -w flipfinder/watchlist.json --html deals.html`.

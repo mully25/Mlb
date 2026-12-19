@@ -62,6 +62,7 @@ class T(unittest.TestCase):
         d = find_deals(pool, pool)
         self.assertEqual(len(d), 1)
         self.assertIsNotNone(d[0].offer)
+        self.assertGreaterEqual(d[0].offer_profit, 15)
 
     def test_sell_platform_changes_profit(self):
         pool = MARKET + [L("Switch OLED x", 180)]
@@ -106,3 +107,19 @@ class AlertTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReportTests(unittest.TestCase):
+    def test_render_deals_errors_and_escaping(self):
+        from flipfinder.report import render
+        pool = MARKET + [L("Switch OLED <script>x</script>", 180, url="https://e.com/1?a=1&b='2'")]
+        deals = find_deals(pool, pool)
+        page = render([("switch oled", d) for d in deals], [("levi 501", "Set EBAY_CLIENT_ID")], ["switch oled", "levi 501"])
+        self.assertIn("+$", page)
+        self.assertIn("Set EBAY_CLIENT_ID", page)
+        self.assertNotIn("<script>x", page)
+        self.assertIn("noindex", page)
+
+    def test_render_empty(self):
+        from flipfinder.report import render
+        self.assertIn("No deals right now", render([], [], ["q"]))

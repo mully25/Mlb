@@ -40,6 +40,7 @@ def format_deal(q, d) -> str:
         f"+${d.profit:.0f} ({d.roi*100:.0f}% ROI) [{q}] {l.title[:80]}\n"
         f"buy ${l.total:.2f} (max ${d.max_buy:.2f}) -> sell ~${d.resale_price:.2f} on {d.sell_on} | "
         f"{d.confidence} conf, {d.comps} comps | {l.source}\n{l.url}"
+        + (f"\nOffer ${d.offer:.2f} -> +${d.offer_profit:.0f} if accepted" if d.offer is not None else "")
         + "".join(f"\n! {n}" for n in d.notes)
     )
 
