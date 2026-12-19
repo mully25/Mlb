@@ -38,7 +38,9 @@ def format_deal(q, d) -> str:
     l = d.listing
     return (
         f"+${d.profit:.0f} ({d.roi*100:.0f}% ROI) [{q}] {l.title[:80]}\n"
-        f"buy ${l.total:.2f} -> sell ~${d.resale_price:.2f} | {d.confidence} conf, {d.comps} comps | {l.source}\n{l.url}"
+        f"buy ${l.total:.2f} (max ${d.max_buy:.2f}) -> sell ~${d.resale_price:.2f} on {d.sell_on} | "
+        f"{d.confidence} conf, {d.comps} comps | {l.source}\n{l.url}"
+        + "".join(f"\n! {n}" for n in d.notes)
     )
 
 

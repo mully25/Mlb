@@ -12,6 +12,16 @@ python3 -m flipfinder -q "nintendo switch oled console" --no-ebay --file flipfin
 python3 -m unittest discover -s flipfinder/tests -t .
 ```
 
+## Features
+- **eBay** via official API: comps from best-match results (not just the cheapest), plus cheapest listings and soonest-ending auctions as candidates.
+- **Strict comps**: every query word must be in the title (so "OLED" won't match "Lite"); junk/parts listings dropped; new vs used compared separately when enough data.
+- **Max buy price** per deal: the most you can pay and still hit your min profit *and* min ROI.
+- **Best Offer** listings get a suggested offer; **auctions** get a "don't bid above" cap (assumes the bid rises 15%) and are only shown if ending within 24h.
+- **Resell platform fee models** (`--sell-on ebay|depop|mercari|poshmark|facebook|local`). Fees are approximate, so check `FEES` in `valuation.py`.
+- **Filters**: budget (`--max-price`), seller feedback (`--min-seller-pct`), per-watch exclude words, overrides in the watchlist.
+- **History** (`--history flip.db`): logs estimates and deals; warns when the market is 15%+ below your 30-day median.
+- **Output**: terminal, CSV (`--csv`), HTML report (`--html`), deduped alerts (below).
+
 ## How it values things
 Resale estimate = trimmed median of comparable *fixed-price* listings x 0.90 haircut (asking prices run above sell prices). Listings with "for parts", "broken", "box only", etc. are dropped. Profit = resale - fees (13.25% + $0.30) - outbound shipping - your total cost. Confidence is low under 10 comps. Tune per watch in the watchlist JSON.
 

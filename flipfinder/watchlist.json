@@ -1,7 +1,8 @@
 {
+  "defaults": {"min_profit": 15, "min_roi": 0.25, "sell_on": "ebay", "max_price": 400, "min_seller_pct": 98},
   "watches": [
-    {"query": "nintendo switch oled console", "min_profit": 30, "exclude": ["joy-con only", "dock only"]},
+    {"query": "nintendo switch oled", "min_profit": 30, "exclude": ["joy-con only", "dock only", "lite"]},
     {"query": "sony wh-1000xm5", "min_profit": 40, "ship_out": 8},
-    {"query": "levi 501 vintage", "min_profit": 15, "ship_out": 7}
+    {"query": "levi 501 vintage", "min_profit": 15, "ship_out": 7, "sell_on": "depop"}
   ]
 }

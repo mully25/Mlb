@@ -44,53 +44,61 @@ class EbaySource:
             self._token = json.load(r)["access_token"]
         return self._token
 
-    def search(self, query: str, limit: int = 200, buy_it_now_only: bool = False, **_) -> List[Listing]:
-        out: List[Listing] = []
-        offset = 0
+    def _fetch(self, query, limit, sort, flt):
+        out, offset = [], 0
         while len(out) < limit:
-            params = {
-                "q": query,
-                "limit": min(200, limit - len(out)),
-                "offset": offset,
-                "sort": "price",
-                "filter": "buyingOptions:{FIXED_PRICE}" if buy_it_now_only else "",
-            }
-            params = {k: v for k, v in params.items() if v != ""}
+            params = {"q": query, "limit": min(200, limit - len(out)), "offset": offset}
+            if sort:
+                params["sort"] = sort
+            if flt:
+                params["filter"] = flt
             req = urllib.request.Request(
                 f"{self.base}/buy/browse/v1/item_summary/search?{urllib.parse.urlencode(params)}",
-                headers={
-                    "Authorization": f"Bearer {self._auth()}",
-                    "X-EBAY-C-MARKETPLACE-ID": self.marketplace,
-                },
+                headers={"Authorization": f"Bearer {self._auth()}", "X-EBAY-C-MARKETPLACE-ID": self.marketplace},
             )
             with urllib.request.urlopen(req, timeout=30) as r:
                 data = json.load(r)
             items = data.get("itemSummaries", [])
             if not items:
                 break
-            for it in items:
-                opts = it.get("buyingOptions", [])
-                ship = 0.0
-                so = it.get("shippingOptions") or []
-                if so and so[0].get("shippingCost"):
-                    ship = float(so[0]["shippingCost"]["value"])
-                price = it.get("currentBidPrice") or it.get("price") or {}
-                if not price:
-                    continue
-                out.append(
-                    Listing(
-                        source="ebay",
-                        title=it.get("title", ""),
-                        price=float(price["value"]),
-                        shipping=ship,
-                        url=it.get("itemWebUrl", ""),
-                        condition=it.get("condition", ""),
-                        is_auction="AUCTION" in opts and "FIXED_PRICE" not in opts,
-                        ends_at=it.get("itemEndDate"),
-                        query=query,
-                    )
-                )
+            out += [l for l in map(self._parse, items) if l]
             offset += len(items)
             if offset >= data.get("total", 0):
                 break
-        return out
+        return [replace_q(l, query) for l in out]
+
+    @staticmethod
+    def _parse(it):
+        price = it.get("currentBidPrice") or it.get("price")
+        if not price:
+            return None
+        opts = it.get("buyingOptions", [])
+        so = it.get("shippingOptions") or []
+        ship = float(so[0]["shippingCost"]["value"]) if so and so[0].get("shippingCost") else 0.0
+        seller = it.get("seller") or {}
+        pct = seller.get("feedbackPercentage")
+        return Listing(
+            source="ebay", title=it.get("title", ""), price=float(price["value"]), shipping=ship,
+            url=it.get("itemWebUrl", ""), condition=it.get("condition", ""),
+            is_auction="AUCTION" in opts and "FIXED_PRICE" not in opts, ends_at=it.get("itemEndDate"),
+            seller_pct=float(pct) if pct else None, seller_score=seller.get("feedbackScore"),
+            best_offer="BEST_OFFER" in opts)
+
+    def search(self, query: str, limit: int = 200, with_auctions: bool = True, **_) -> List[Listing]:
+        """Returns comps (best-match order, so the sample isn't biased to the cheapest items) plus the
+        cheapest fixed-price listings and soonest-ending auctions as buy candidates, de-duplicated."""
+        pool = self._fetch(query, limit, None, "buyingOptions:{FIXED_PRICE}")
+        pool += self._fetch(query, 50, "price", "buyingOptions:{FIXED_PRICE}")
+        if with_auctions:
+            pool += self._fetch(query, 50, "endingSoonest", "buyingOptions:{AUCTION}")
+        seen, uniq = set(), []
+        for l in pool:
+            if l.url not in seen:
+                seen.add(l.url)
+                uniq.append(l)
+        return uniq
+
+
+def replace_q(l, q):
+    l.query = q
+    return l
